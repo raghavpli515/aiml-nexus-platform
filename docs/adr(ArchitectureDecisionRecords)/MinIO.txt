@@ -1,0 +1,51 @@
+What is MinIO
+MinIO is a high-performance, S3-compatible object storage server. It provides an Amazon S3 API for storing unstructured data like files, images, videos, logs, and data lakehouse layers. MinIO is self-hosted, open-source under AGPL v3, written in Go, and designed for cloud-native and on-prem deployments.
+
+Core characteristics:
+
+S3 API compatible: Drop-in replacement for AWS S3. Same SDKs, same semantics
+Distributed: Single binary that scales from a single drive to petabytes across nodes
+Kubernetes-native: First-class operator, Helm charts, erasure coding, multi-tenancy
+Performance: Optimized for high throughput on commodity hardware with NVMe/SSD
+Why MinIO for this project
+Decision Driver
+
+Rationale
+
+S3 Compatibility
+
+Avoid vendor lock-in. Code written against S3 works locally, on-prem, or in any cloud. Enables seamless migration to AWS S3/GCS/Azure Blob later without refactoring.
+
+Data Lakehouse Layer
+
+Required for data/{bronze,silver,gold} zones. Delta Lake, Iceberg, and Spark all support S3A natively. MinIO provides the S3 endpoint for lakehouse storage.
+
+Cost & Control
+
+No egress/ops costs during dev and ML experimentation. Full data sovereignty for sensitive datasets. Predictable infra cost vs cloud storage bills.
+
+Performance
+
+Handles high-throughput ML workloads: dataset reads for training, model artifact writes, feature store. Benchmarks exceed 325 GiB/s read on standard hardware.
+
+Dev/Prod Parity
+
+Same API in local Docker, staging K8s, and prod. Eliminates "works on my machine" issues with storage paths. Developers use docker-compose.yml MinIO locally.
+
+Ecosystem
+
+Native integration with Spark, Trino, DuckDB, DVC, MLflow, Kubeflow, Airflow. Standard tooling for MLOps/lakehouse stack.
+
+Operational Simplicity
+
+Single static binary, no external DB dependency. Erasure coding + bitrot protection built-in. Simpler than HDFS/Ceph for object workloads.
+
+Trade-offs Accepted:
+
+Not a filesystem: No POSIX semantics. Random writes/appends not supported - acceptable since data lake pattern is immutable files.
+Self-managed: We own backups, replication, and scaling vs managed S3. Mitigated by K8s operator + infra-as-code.
+AGPL license: Requires open-sourcing modifications to MinIO itself, not data or apps using it. Acceptable for internal platform.
+Alternatives Considered:
+AWS S3 rejected due to cost during experimentation and vendor lock-in. Ceph/Swift rejected due to operational complexity for our team size. Local filesystem rejected due to no S3 API and breaks distributed training/tools.
+
+Status: Adopted for all object storage needs: data lake, ML artifacts, model registry, logs, backups.
